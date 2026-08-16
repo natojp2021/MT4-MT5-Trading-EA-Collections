@@ -781,6 +781,303 @@ mindmap
 
 ---
 
+## 🌐 Phân Loại Theo Regime Thị Trường & Symbol
+
+> [!NOTE]
+> Phân loại theo 2 chiều: **Regime thị trường** (trạng thái thị trường phù hợp nhất) và **Symbol** (loại sản phẩm giao dịch khuyến nghị).
+> Dựa trên phân tích source code thực tế — logic vào/thoát lệnh, chỉ báo, bộ lọc.
+
+### 🗺️ Tổng Quan Regime × Symbol
+
+| #   | EA                       | Regime tối ưu          | Symbol phù hợp                | Ghi chú                        |
+| --- | ------------------------ | ---------------------- | ----------------------------- | ------------------------------ |
+| 1   | AreaBreaker              | Trending → Breakout    | 🌍 Forex / 🥇 XAU             | Breakout vùng S/R + ZigZag     |
+| 2   | AsianBreak               | Trending (sau sideway) | 🌍 Forex Majors               | Phụ thuộc phiên Á → London     |
+| 3   | CandleCount              | Trending               | 🌍 Forex (EURUSD, USDCHF)     | Mặc định EURUSD.i + USDCHF.i   |
+| 4   | Dam Launch               | Sideway → Breakout     | 🌍 Forex / 🥇 XAU             | Breakout vùng tích lũy         |
+| 5   | Equilibrium              | Trending               | 🌍 Forex / 🥇 XAU             | Ichimoku + ATR thích ứng       |
+| 6   | GDeaLite                 | Trending               | 🌍 Forex                      | MA Crossover kinh điển         |
+| 7   | GeminiHedge              | Sideway / Ranging      | 🌍 Forex (EURUSD + USDCHF)    | Hedge 2 cặp nghịch tương quan  |
+| 8   | Gervis                   | Sideway / Ranging      | 🌍 Forex                      | DCA khi giá đi ngược           |
+| 9   | HighTension              | Trending               | 🌍 Forex                      | MA-Slope trend following       |
+| 10  | MAGrid                   | Trending + Recovery    | 🌍 Forex                      | Grid theo hướng MA 200         |
+| 11  | MidNightAngel            | Volatility Breakout    | 🌍 Forex Majors               | Prop Firm, breakout nửa đêm    |
+| 12  | NYMidnightBreak          | Volatility Breakout    | 🌍 Forex (GBPUSD)             | Hardcode GBPUSD trong code     |
+| 13  | TheChallenger            | Trending / Volatile    | 🌍 Forex / 🥇 XAU             | Multi-strategy, Prop Firm      |
+| 14  | TrendlinesEA             | Tất cả (thủ công)      | 🌍 Forex / 🥇 XAU / 📈 Tất cả | Do trader vẽ trendline         |
+| 15  | MuzzlingAlligatorWatcher | Sideway → Trending     | 🌍 Forex / 🥇 XAU             | Alligator "thức dậy"           |
+| 16  | Sessions                 | Trending (theo phiên)  | 🌍 Forex Majors               | Multi-session breakout         |
+| 17  | LotCalTrader             | —                      | 🌍 Tất cả                     | Công cụ tính lot               |
+| 18  | Lotcal                   | —                      | 🌍 Tất cả                     | Công cụ tính lot (MQL5)        |
+| 19  | StarRiskCalculatorTrader | —                      | 🌍 Tất cả / 🥇 XAU            | Xử lý đặc biệt Gold tick value |
+| 20  | Telegram2MT4             | —                      | 🌍 Tất cả                     | Trade copier                   |
+| 21  | NewCandleAlert           | —                      | 🌍 Tất cả                     | Tiện ích                       |
+| 22  | EA_Template_1.0          | —                      | 🌍 Tất cả                     | Template                       |
+
+### 🧠 Sơ Đồ Phân Loại Theo Regime
+
+```mermaid
+mindmap
+  root((Regime Thị Trường))
+    🟢 UPTREND
+      GDeaLite["GDeaLite (MA Cross)"]
+      HighTension["HighTension (MA Slope)"]
+      Equilibrium["Equilibrium (Ichimoku)"]
+      CandleCount["CandleCount (Momentum)"]
+    🔴 DOWNTREND
+      GDeaLite_d["GDeaLite (MA Cross)"]
+      HighTension_d["HighTension (MA Slope)"]
+      Equilibrium_d["Equilibrium (Ichimoku)"]
+      CandleCount_d["CandleCount (Momentum)"]
+    🟡 SIDEWAY → BREAKOUT
+      AreaBreaker["AreaBreaker (ZigZag S/R)"]
+      AsianBreak["AsianBreak (Session Range)"]
+      DamLaunch["Dam Launch (Accumulation)"]
+      MidNightAngel["MidNightAngel (Midnight)"]
+      NYMidnightBreak["NYMidnightBreak (NY)"]
+      Sessions["Sessions (Multi-session)"]
+      Alligator["MuzzlingAlligator (Sleep→Wake)"]
+    🔵 SIDEWAY / RANGING
+      GeminiHedge["GeminiHedge (Grid Hedge)"]
+      Gervis["Gervis (DCA)"]
+      MAGrid["MAGrid (Grid + MA)"]
+    ⚡ HIGH VOLATILITY
+      TheChallenger["TheChallenger (ATR)"]
+    🔧 ALL REGIMES
+      TrendlinesEA["TrendlinesEA (Manual)"]
+```
+
+---
+
+### 📈 Phân Tích Chi Tiết Theo Regime
+
+#### 🟢🔴 Nhóm 1: TREND FOLLOWING (Uptrend & Downtrend)
+
+> EA hoạt động tốt nhất khi thị trường có xu hướng rõ ràng (lên hoặc xuống).
+> **Thất bại trong sideway** — tín hiệu giả nhiều, whipsaw liên tục.
+
+| EA              | Cơ chế phát hiện Trend                      | Hoạt động trong Downtrend?     | Rủi ro Sideway                   |
+| --------------- | ------------------------------------------- | ------------------------------ | -------------------------------- |
+| **GDeaLite**    | Fast MA cắt Slow MA                         | ✅ Có (Short khi MA cắt xuống) | ⚠️ Cao — MA cross liên tục       |
+| **HighTension** | Độ dốc MA (MA-Slope color)                  | ✅ Có (Slope đổi màu bearish)  | ⚠️ Cao — slope dao động          |
+| **Equilibrium** | Ichimoku Kumo breakout + Tenkan/Kijun cross | ✅ Có (break dưới Kumo)        | 🟡 Trung bình — Kumo dày lọc bớt |
+| **CandleCount** | N nến cùng hướng + vượt SMA                 | ✅ Có (N nến giảm + dưới SMA)  | ⚠️ Cao — nến đổi hướng liên tục  |
+
+**Đặc điểm chung:**
+
+- Tất cả đều **song hướng** (long & short) → hoạt động cả uptrend và downtrend
+- SL/TP thường dựa trên ATR → tự điều chỉnh theo biến động
+- **Kẻ thù lớn nhất:** Sideway / choppy market
+
+#### 🟡 Nhóm 2: SIDEWAY → BREAKOUT (Tích lũy rồi phá vỡ)
+
+> EA chờ giai đoạn sideway/tích lũy, sau đó giao dịch khi giá phá vỡ.
+> **Tối ưu khi:** Sideway kéo dài → breakout mạnh.
+> **Thất bại khi:** Breakout giả (false breakout) hoặc thị trường quá nhiễu (noise).
+
+| EA                    | Vùng tích lũy                   | Trigger phá vỡ                   | Lọc breakout giả              |
+| --------------------- | ------------------------------- | -------------------------------- | ----------------------------- |
+| **AreaBreaker**       | Vùng S/R từ ZigZag              | Nến đóng ngoài vùng              | History check tránh vào lặp   |
+| **AsianBreak**        | Biên độ phiên Á (High/Low)      | Buy Stop / Sell Stop ngoài range | OCO + thời gian hết hạn       |
+| **Dam Launch**        | Chuỗi nến nhỏ trong biên độ hẹp | Nến mạnh phá vỡ (body > min)     | Spread filter + History check |
+| **MidNightAngel**     | Giá mở cửa nửa đêm              | Breakout khỏi mức midnight       | Spread check + Risk scaling   |
+| **NYMidnightBreak**   | Giá mở cửa nửa đêm NY           | Breakout khỏi mức midnight NY    | Tương tự MidNightAngel        |
+| **Sessions**          | Biên độ phiên (Á/London/NY)     | Breakout phiên sau               | Multi-session validation      |
+| **MuzzlingAlligator** | Alligator "ngủ" (đan xen)       | Alligator "thức" + giá vượt ra   | Đếm nến muzzled tối thiểu     |
+
+**Đặc điểm chung:**
+
+- **Cần giai đoạn sideway trước** — không vào lệnh trong trending liên tục
+- Hiệu quả nhất tại **biên giao giữa sideway và trending**
+- Hầu hết dùng **pending orders** (Buy Stop / Sell Stop) thay vì market order
+
+#### 🔵 Nhóm 3: SIDEWAY / RANGING (Grid & DCA)
+
+> EA kiếm lời từ biến động trong vùng giá dao động.
+> **Tối ưu khi:** Thị trường sideway, giá dao động trong range.
+> **RỦI RO CỰC CAO khi trending mạnh** — DCA/Grid sẽ liên tục mở thêm lệnh theo hướng thua.
+
+| EA              | Cơ chế kiếm lời                           | Tự vệ khi trend mạnh              | Mức rủi ro |
+| --------------- | ----------------------------------------- | --------------------------------- | ---------- |
+| **GeminiHedge** | Hedge 2 cặp nghịch tương quan + Basket TP | Max callback levels               | 🔴 Rất cao |
+| **Gervis**      | DCA khi giá đi ngược + MA filter          | Max DCA levels + MA trend         | 🟠 Cao     |
+| **MAGrid**      | Grid lệnh chờ theo hướng MA               | Đóng tất cả khi giá vượt MA ngược | 🟠 Cao     |
+
+> [!WARNING]
+> **MAGrid** tuy thuộc nhóm Grid nhưng có **trend filter (MA 200)** — chỉ mở grid theo hướng trend. Khi giá đảo chiều vượt MA, đóng tất cả. Điều này giúp nó hoạt động tốt hơn trong trending nhẹ so với grid thuần túy.
+
+#### ⚡ Nhóm 4: HIGH VOLATILITY / MULTI-REGIME
+
+> EA thích ứng được với nhiều trạng thái thị trường hoặc cần biến động cao.
+
+| EA                | Cách thích ứng                                            | Regime tối ưu       |
+| ----------------- | --------------------------------------------------------- | ------------------- |
+| **TheChallenger** | ATR-based entries/exits, multi-strategy, drawdown watcher | Volatile trending   |
+| **TrendlinesEA**  | Trader tự vẽ trendline → EA chỉ thực thi                  | Bất kỳ (tùy trader) |
+
+---
+
+### 💱 Phân Loại Theo Symbol
+
+#### 🥇 XAU / Gold
+
+| EA                           | Mức phù hợp      | Lý do                                                    |
+| ---------------------------- | ---------------- | -------------------------------------------------------- |
+| **StarRiskCalculatorTrader** | ⭐⭐⭐ Tối ưu    | Code xử lý đặc biệt XAU tick value anomalies             |
+| **AreaBreaker**              | ⭐⭐⭐ Tốt       | Vùng S/R mạnh trên Gold, ATR-based SL/TP tự điều chỉnh   |
+| **Equilibrium**              | ⭐⭐⭐ Tốt       | Ichimoku phù hợp gold (có trend + mean reversion)        |
+| **TheChallenger**            | ⭐⭐⭐ Tốt       | ATR-based, tự điều chỉnh volatility cao của Gold         |
+| **TrendlinesEA**             | ⭐⭐⭐ Tốt       | Gold respect trendline tốt                               |
+| **Dam Launch**               | ⭐⭐ Khá         | Gold hay tích lũy trước breakout mạnh                    |
+| **MuzzlingAlligator**        | ⭐⭐ Khá         | Alligator hoạt động tốt trên Gold                        |
+| **HighTension**              | ⭐ Cẩn thận      | Cần điều chỉnh SL (mặc định 200 points quá nhỏ cho Gold) |
+| **GeminiHedge**              | ❌ Không phù hợp | Thiết kế cho cặp Forex, không hỗ trợ Gold                |
+| **MAGrid**                   | ⚠️ Rủi ro        | Grid trên Gold cực kỳ nguy hiểm do volatility cao        |
+
+#### 🌍 Forex — Majors (EURUSD, GBPUSD, USDJPY...)
+
+| EA                  | Mức phù hợp   | Lý do                                                |
+| ------------------- | ------------- | ---------------------------------------------------- |
+| **AsianBreak**      | ⭐⭐⭐ Tối ưu | Thiết kế cho phiên Á → London breakout trên Forex    |
+| **Sessions**        | ⭐⭐⭐ Tối ưu | Multi-session breakout là chiến lược Forex kinh điển |
+| **NYMidnightBreak** | ⭐⭐⭐ Tối ưu | Hardcode `GBPUSD` trong source code                  |
+| **MidNightAngel**   | ⭐⭐⭐ Tối ưu | Midnight breakout phổ biến cho Forex majors          |
+| **GDeaLite**        | ⭐⭐⭐ Tốt    | MA Cross hoạt động tốt trên Forex trending           |
+| **HighTension**     | ⭐⭐⭐ Tốt    | MA-Slope thích hợp cho biến động vừa phải            |
+| **CandleCount**     | ⭐⭐⭐ Tốt    | Mặc định EURUSD.i + USDCHF.i                         |
+| **GeminiHedge**     | ⭐⭐⭐ Tốt    | Mặc định EURUSD + USDCHF (nghịch tương quan)         |
+| **Gervis**          | ⭐⭐⭐ Tốt    | DCA phù hợp Forex có range                           |
+| **MAGrid**          | ⭐⭐ Khá      | Grid + MA filter, cẩn thận với cặp volatile          |
+
+#### 🌍 Forex — Crosses & Exotics
+
+| EA                | Mức phù hợp | Lý do                                         |
+| ----------------- | ----------- | --------------------------------------------- |
+| **AreaBreaker**   | ⭐⭐ Khá    | S/R breakout hoạt động, nhưng spread cao      |
+| **Equilibrium**   | ⭐⭐ Khá    | Ichimoku ok nhưng cần kiểm tra spread         |
+| **TheChallenger** | ⭐⭐ Khá    | ATR tự điều chỉnh, cần max spread filter      |
+| **GeminiHedge**   | ❌ Cẩn thận | Chỉ thiết kế cho cặp nghịch tương quan cụ thể |
+
+#### 📈 Indices (US30, NAS100, SPX500...)
+
+| EA                | Mức phù hợp  | Lý do                                      |
+| ----------------- | ------------ | ------------------------------------------ |
+| **TrendlinesEA**  | ⭐⭐⭐ Tốt   | Trader tự vẽ, indices respect trendline    |
+| **TheChallenger** | ⭐⭐ Khá     | ATR-based, cần điều chỉnh tham số          |
+| **AreaBreaker**   | ⭐⭐ Khá     | S/R breakout phù hợp indices               |
+| **GDeaLite**      | ⭐ Cẩn thận  | MA Cross cần điều chỉnh period cho indices |
+| **MAGrid**        | ❌ Nguy hiểm | Grid trên indices rất rủi ro do gaps       |
+
+---
+
+### 📊 Ma Trận Regime × Symbol
+
+```
+                    │ Forex Majors │ Forex Cross │ XAU/Gold │ Indices │
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+UPTREND             │ GDeaLite     │ Equilibrium │ Equilib. │ Trend-  │
+                    │ HighTension  │ TheChall.   │ TheChall │ linesEA │
+                    │ CandleCount  │             │ AreaBr.  │         │
+                    │ Equilibrium  │             │          │         │
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+DOWNTREND           │ GDeaLite     │ Equilibrium │ Equilib. │ Trend-  │
+                    │ HighTension  │ TheChall.   │ TheChall │ linesEA │
+                    │ CandleCount  │             │ AreaBr.  │         │
+                    │ Equilibrium  │             │          │         │
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+SIDEWAY → BREAKOUT  │ AsianBreak   │ AreaBreaker │ AreaBr.  │ AreaBr. │
+                    │ Sessions     │ Dam Launch  │ Dam L.   │ Trend-  │
+                    │ MidNight     │             │ Muzzling │ linesEA │
+                    │ NYMidnight   │             │          │         │
+                    │ Dam Launch   │             │          │         │
+                    │ Muzzling     │             │          │         │
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+SIDEWAY / RANGING   │ GeminiHedge  │ Gervis      │    ❌    │   ❌    │
+                    │ Gervis       │             │          │         │
+                    │ MAGrid       │             │          │         │
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+HIGH VOLATILITY     │ TheChall.    │ TheChall.   │ TheChall │ TheChall│
+────────────────────┼──────────────┼─────────────┼──────────┼─────────┤
+ALL (Manual)        │ TrendlinesEA │ TrendlinesEA│ Trend-   │ Trend-  │
+                    │              │             │ linesEA  │ linesEA │
+```
+
+---
+
+### 🎯 Khuyến Nghị Kết Hợp EA Theo Điều Kiện Thị Trường
+
+#### Kịch bản 1: Forex Majors — Trending Market
+
+```
+Chính: GDeaLite hoặc HighTension (tín hiệu vào)
+Hỗ trợ: MuzzlingAlligatorWatcher (xác nhận xu hướng qua Telegram)
+Tiện ích: LotCalTrader / StarRiskCalculator (quản lý rủi ro)
+```
+
+#### Kịch bản 2: Forex Majors — Range / Session-Based
+
+```
+Chính: AsianBreak hoặc Sessions (breakout phiên)
+Dự phòng: MidNightAngel (breakout nửa đêm)
+Tiện ích: NewCandleAlert (thông báo nến mới)
+```
+
+#### Kịch bản 3: XAU/Gold — Trending
+
+```
+Chính: Equilibrium (Ichimoku + ATR thích ứng volatility cao)
+Bổ sung: AreaBreaker (S/R breakout)
+Tiện ích: StarRiskCalculatorTrader (xử lý tick value Gold)
+```
+
+#### Kịch bản 4: Prop Firm Challenge (FTMO, The5ers...)
+
+> [!IMPORTANT]
+> 3 EA được thiết kế đặc biệt cho Prop Firm:
+
+```
+Chính: MidNightAngel (có InpChallengePhase, risk scaling arrays)
+Thay thế: TheChallenger (Global Drawdown Watcher — bảo vệ tài khoản)
+Dự phòng: NYMidnightBreak (cùng logic, phiên NY)
+```
+
+| Tính năng Prop Firm     | MidNightAngel |   TheChallenger   | NYMidnightBreak |
+| ----------------------- | :-----------: | :---------------: | :-------------: |
+| Challenge Phase input   |      ✅       |        ❌         |       ❌        |
+| Risk Scaling Arrays     |      ✅       |        ❌         |       ✅        |
+| Global Drawdown Watcher |      ❌       |        ✅         |       ❌        |
+| Daily Loss Limit        |      ❌       | ✅ (qua drawdown) |       ❌        |
+| Balance Tracking File   |      ✅       |        ❌         |       ✅        |
+
+#### Kịch bản 5: Forex — Sideway Recovery (Rủi ro cao)
+
+> [!CAUTION]
+> Chiến lược Grid/DCA có rủi ro cháy tài khoản nếu trend mạnh bất ngờ!
+
+```
+Chính: GeminiHedge (hedge 2 cặp EURUSD + USDCHF)
+Thay thế: MAGrid (grid có trend filter MA 200)
+Bổ sung: Gervis (DCA có MA filter)
+```
+
+---
+
+### 📝 Ghi Chú Quan Trọng Về Symbol & Regime
+
+> [!WARNING]
+> **Về Symbol hardcoded:**
+>
+> - **NYMidnightBreak** — hardcode `GBPUSD` trong source code (dòng 40)
+> - **GeminiHedge** — mặc định `EURUSD` + `USDCHF` (cấu hình được)
+> - **CandleCount** — mặc định `EURUSD.i` + `USDCHF.i` (cấu hình được)
+> - **Tất cả EA khác** — dùng `_Symbol` (symbol trên chart), chạy được trên bất kỳ sản phẩm nào
+
+> [!TIP]
+> **Về Regime detection:**
+> Không EA nào trong bộ sưu tập có cơ chế tự động phát hiện regime thị trường. Trader cần tự đánh giá trạng thái thị trường và chọn EA phù hợp. Giải pháp nâng cao: kết hợp nhiều EA trên cùng tài khoản với magic number khác nhau.
+
+---
+
 ## 🏗️ Kiến Trúc & Thư Viện Dùng Chung
 
 ```mermaid
