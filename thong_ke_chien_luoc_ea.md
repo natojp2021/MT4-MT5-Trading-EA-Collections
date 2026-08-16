@@ -1078,6 +1078,146 @@ Bổ sung: Gervis (DCA có MA filter)
 
 ---
 
+## ⏱️ Phân Loại Chiến Lược Theo Khung Thời Gian (Time Frame)
+
+> [!IMPORTANT]
+> **Deep Review & Deep Thinking về Time Frame**:
+> Trong MQL4/MQL5, việc gắn EA vào một Timeframe không chỉ đơn thuần là biểu đồ đang xem, mà chịu sự chi phối chặt chẽ từ:
+>
+> 1. **Kích thước SL/TP mặc định** (SL 20-50 pts = Scalping M1-M5; SL 100-300 pts = M15-H1; SL > 500 pts = H4-D1).
+> 2. **Chu kỳ chỉ báo (Indicator Periods)** (VD: SMA 1000 trong `HighTension` trên M1 tương đương SMA ~16 giờ, nhưng trên H1 sẽ là 1000 giờ ~ 41 ngày).
+> 3. **Cơ chế nến và tần suất kích hoạt** (Mỗi tick vs Chờ đóng nến `isNewCandle`).
+> 4. **Tác động của Spread và Slippage** (Spread 15-20 points sẽ nuốt trọn lợi nhuận nếu chạy Scalping M1).
+
+### 🗺️ Tổng Quan Phân Bổ Time Frame Của 22 EA
+
+| #   | EA                           | Timeframe tối ưu  | Khung khả thi | Phong cách              | Cơ sở kỹ thuật từ Code                                                   |
+| --- | ---------------------------- | ----------------- | ------------- | ----------------------- | ------------------------------------------------------------------------ |
+| 1   | **AreaBreaker**              | **M15 – H1**      | M5 – H4       | Day / Swing Breakout    | ZigZag Depth=5, LookBack=50; SL/TP động theo ATR x3 hoặc S/R peaks       |
+| 2   | **AsianBreak**               | **M5 – M15**      | M1 – M30      | Session Breakout        | Quét High/Low phiên Á (22:00-07:00), chờ breakout vào đầu phiên Âu       |
+| 3   | **CandleCount**              | **M15 – H1**      | M5 – H4       | Momentum Day Trading    | Chuỗi `InpSameCandleCount=2` nến liên tiếp + Fast SMA(21)                |
+| 4   | **Dam Launch**               | **M15 – H1**      | M5 – H4       | Volatility Breakout     | Vùng tích lũy "Dam" cần đủ số nến ổn định, tránh nhiễu nến M1            |
+| 5   | **Equilibrium**              | **H1 – H4**       | M30 – D1      | Swing Trend / Reversion | Ichimoku (Tenkan/Kijun/Kumo) + ATR x3. Rất nhiễu dưới M30                |
+| 6   | **GDeaLite**                 | **M15 – H1**      | M5 – H4       | Day Trading (Trend)     | Fast SMA(10) cắt Slow SMA(20), ATR(14) x3 SL                             |
+| 7   | **GeminiHedge**              | **M15 – H1**      | M5 – M30      | Grid Hedge Recovery     | `InpBuyCallBack=100` pips, Basket TP, tránh biến động giật M1            |
+| 8   | **Gervis**                   | **M15 – H1**      | M5 – H4       | DCA / Mean Reversion    | SMA(10), SSMA(200), TP mặc định 15 pts, SL ATR x3                        |
+| 9   | **HighTension**              | **M1 – M5**       | M1 – M15      | Micro-Trend Following   | **SMA period = 1000** cực lớn (làm mượt nhiễu M1), SL 200 pts, TP 60 pts |
+| 10  | **MAGrid**                   | **M15 – H1**      | M5 – H4       | Trend Grid              | SMA(200) định hướng trend + ATR(14) làm lưới lệnh chờ                    |
+| 11  | **MidNightAngel**            | **M15 – H1**      | M5 – H1       | Session Breakout (Prop) | Breakout mốc giá 00:00, SL 200 pts, TP 60 pts (tương đương 6-20 pips)    |
+| 12  | **NYMidnightBreak**          | **H1** (mặc định) | M15 – H1      | Session Breakout        | Code set cứng `tf = PERIOD_H1` và `GBPUSD`                               |
+| 13  | **TheChallenger**            | **M15 – H1**      | M5 – H4       | Prop Firm Challenge     | ATR(14) x3, Min Candle Length 25.0, Wick% 75%, SL 200 / TP 60            |
+| 14  | **TrendlinesEA**             | **M15 – H4**      | M1 – D1       | Semi-Auto Breakout      | Phụ thuộc vào khung thời gian trader kẻ Trendline                        |
+| 15  | **MuzzlingAlligatorWatcher** | **H1 – H4**       | M15 – D1      | Swing Signal Alert      | Alligator (13/8/5) + SMA 200. Trên M1-M5 Alligator đan chéo liên tục     |
+| 16  | **Sessions**                 | **M15 – H1**      | M5 – H4       | Multi-Session Breakout  | Vẽ và đánh breakout box các phiên Á / Âu / Mỹ                            |
+| 17  | **LotCalTrader**             | **Mọi TF**        | M1 – MN       | Trade Panel / Assistant | Công cụ tính volume theo đường kẻ SL, độc lập TF                         |
+| 18  | **Lotcal**                   | **Mọi TF**        | M1 – MN       | Risk Calculator         | Tương tác kéo thả chuột đồ họa                                           |
+| 19  | **StarRiskCalculatorTrader** | **Mọi TF**        | M1 – MN       | Advanced Execution GUI  | Tính toán lot size và gửi lệnh mọi TF                                    |
+| 20  | **Telegram2MT4**             | **Mọi TF**        | M1 – MN       | Signal Copier           | Nhận lệnh market từ Telegram, không phụ thuộc TF                         |
+| 21  | **NewCandleAlert**           | **M15 – D1**      | M1 – MN       | Alert Tool              | Báo chuông mỗi khi mở nến mới                                            |
+| 22  | **EA_Template_1.0**          | **Mọi TF**        | M1 – MN       | OOP Framework           | Template kiến trúc                                                       |
+
+---
+
+### 🧠 Sơ Đồ Phân Loại Theo Khung Thời Gian
+
+```mermaid
+mindmap
+  root((Phân Loại Time Frame))
+    ⚡ Scalping (M1 - M5)
+      HighTension["HighTension (MA 1000, M1-M5)"]
+      AsianBreak["AsianBreak (M5-M15 Session)"]
+    🎯 Day Trading (M15 - H1)
+      AreaBreaker["AreaBreaker (ZigZag S/R)"]
+      GDeaLite["GDeaLite (SMA 10/20)"]
+      DamLaunch["Dam Launch (Dam Breakout)"]
+      Gervis["Gervis (SMA 10/200 + DCA)"]
+      MAGrid["MAGrid (SMA 200 + ATR Grid)"]
+      CandleCount["CandleCount (2 Candles + SMA 21)"]
+      MidNightAngel["MidNightAngel (Midnight Break)"]
+      NYMidnightBreak["NYMidnightBreak (NY Midnight H1)"]
+      TheChallenger["TheChallenger (ATR Day Trade)"]
+      GeminiHedge["GeminiHedge (Grid Hedge M15-H1)"]
+      Sessions["Sessions (Session Box)"]
+    🌊 Swing Trading (H4 - D1)
+      Equilibrium["Equilibrium (Ichimoku + ATR)"]
+      MuzzlingAlligatorWatcher["MuzzlingAlligator (Alligator + SMA 200)"]
+      TrendlinesEA["TrendlinesEA (H1-H4 Key Levels)"]
+    🛠️ Agnostic (Mọi Khung Giờ)
+      LotCalTrader["LotCalTrader / Lotcal"]
+      StarRiskCalculatorTrader["StarRiskCalculatorTrader"]
+      Telegram2MT4["Telegram2MT4"]
+      NewCandleAlert["NewCandleAlert"]
+      EA_Template_1_0["EA_Template_1.0"]
+```
+
+---
+
+### 🔬 Phân Tích Chuyên Sâu Từng Nhóm Time Frame
+
+#### ⚡ 1. Nhóm Scalping (M1 – M5)
+
+- **Đặc thù thuật toán**: Cần phản ứng cực nhanh với micro-structure của giá.
+- **EA tiêu biểu**:
+  - **`HighTension`**: Điểm độc đáo trong code là thiết lập `InpPeriods = 1000` cho đường Moving Average kết hợp chỉ báo `MA-Slope`. Trên M1, 1000 nến tương đương chu kỳ ~16.6 giờ — tạo ra một đường trung bình siêu mượt lọc bỏ hoàn toàn nhiễu sóng tích tắc của M1 nhưng vẫn bắt được độ dốc đảo chiều siêu sớm. SL cố định 200 pts (2 pips trên 5-digit) và TP 60 pts thể hiện rõ bản chất Scalp nhanh rút gọn.
+  - **`AsianBreak`**: Mặc dù biên độ lấy từ cả phiên Á, nhưng điểm kích hoạt lệnh Stop và quan sát nến phản ứng tại biên Box tối ưu nhất trên M5 để giảm độ trễ trượt giá (slippage).
+
+> [!WARNING]
+> Khi chạy EA nhóm Scalping trên M1-M5:
+>
+> - Phải dùng tài khoản **ECN / Raw Spread** (Spread = 0.0 - 0.2 pips).
+> - Cài đặt `InpMaxSpread` trong code không được vượt quá 10-15 points.
+
+---
+
+#### 🎯 2. Nhóm Day Trading (M15 – H1) — _Chiếm đa số (65%)_
+
+- **Đặc thù thuật toán**: Cân bằng tối ưu giữa việc giảm thiểu độ nhiễu (noise) của thị trường và duy trì tần suất lệnh đủ dày (1–3 lệnh/ngày). Hầu hết các EA theo trường phái Breakout và Grid/DCA trong bộ sưu tập đều hội tụ tại đây.
+- **Chi tiết kỹ thuật**:
+  - **`GDeaLite` (M15-M30)**: Fast SMA(10) và Slow SMA(20). Nếu chạy H4 thì MA 10/20 quá trễ; nếu chạy M1 thì giao cắt giả liên tục. M15/M30 mang lại tỷ lệ Winrate cao nhất cho Golden Cross.
+  - **`MidNightAngel` & `NYMidnightBreak` (M15-H1)**: Giao dịch breakout mốc nửa đêm. Cần nến M15-H1 đóng cửa rõ ràng bên ngoài vùng giằng co ban đầu để xác nhận lực đẩy thật sự của Big Boys khi vào phiên.
+  - **`TheChallenger` (M15-H1)**: Bộ lọc nến `InpMinCandleLenght = 25.0` và `InpCandleWickPercent = 75` kết hợp ATR(14) đo lường độ dài thân nến và bóng nến. Trên M15/H1, các thông số này phản ánh chính xác nến đảo chiều pinbar/marubozu thực tế.
+  - **`MAGrid` & `Gervis` (M15-H1)**: Khoảng cách rải lưới Grid/DCA cần nến M15-H1 để có biên độ hồi phục (Mean Reversion). Rải lưới trên M1 dễ bị bão giá (one-way trend) nuốt sạch tài khoản trước khi kịp pullback.
+
+---
+
+#### 🌊 3. Nhóm Swing Trading (H4 – D1)
+
+- **Đặc thù thuật toán**: Giữ lệnh từ nhiều giờ đến nhiều ngày, bắt các con sóng lớn theo chu kỳ kinh tế và xu hướng vĩ mô.
+- **EA tiêu biểu**:
+  - **`Equilibrium` (H1-H4-D1)**: Dựa trên hệ thống Ichimoku Kinko Hyo (Tenkan 9, Kijun 26, Senkou Span B 52). Về mặt nguyên lý, Ichimoku được sáng tạo riêng cho biểu đồ nến ngày (D1) và tuần (W1). Khi chuyển vào MT5, Ichimoku hoạt động chuẩn xác nhất từ H1 trở lên; dưới H1 mây Kumo sẽ bị xuyên thủng liên tục (fake breakout).
+  - **`MuzzlingAlligatorWatcher` (H1-H4)**: Chỉ báo Williams Alligator (13/8/5) kết hợp SMA 200. Logic đếm số nến Alligator "ngủ" (muzzled) trước khi "mở hàm săn mồi" chỉ mang lại giá trị thống kê cao khi tích lũy trên H1/H4 (tích lũy nhiều ngày).
+
+---
+
+### 📊 Ma Trận Khung Thời Gian × Loại Chiến Lược
+
+| Loại chiến lược        | M1 - M5 (Scalp) | M15 - M30 (Intraday) |      H1 (Day Trade)       |  H4 - D1 (Swing)  |
+| ---------------------- | :-------------: | :------------------: | :-----------------------: | :---------------: |
+| **Trend Following MA** |   HighTension   |       GDeaLite       |   GDeaLite, CandleCount   |    Equilibrium    |
+| **Ichimoku / S/R**     |  ❌ Quá nhiễu   |     AreaBreaker      |        AreaBreaker        |    Equilibrium    |
+| **Session Breakout**   |   AsianBreak    | AsianBreak, Sessions | MidNightAngel, NYMidnight |   ❌ Hết phiên    |
+| **Grid & DCA**         | ❌ Nguy cơ cháy | Gervis, GeminiHedge  |      MAGrid, Gervis       |    ❌ Đọng vốn    |
+| **Price Action Alert** |  ❌ Spam alert  |  MuzzlingAlligator   |     MuzzlingAlligator     | MuzzlingAlligator |
+| **Manual / Trendline** |  TrendlinesEA   |     TrendlinesEA     |       TrendlinesEA        |   TrendlinesEA    |
+
+---
+
+### 💡 Khuyến Nghị Cấu Hình Time Frame Thực Chiến
+
+1. **Chạy tài khoản Quỹ (Prop Firm - FTMO, MFF, The5ers)**:
+   - Sử dụng **`TheChallenger`** hoặc **`MidNightAngel`** trên khung **M15 hoặc H1**.
+   - _Lý do_: Tránh nhiễu trượt giá của M1-M5 làm vi phạm Daily Drawdown (5%), đồng thời không giữ lệnh qua đêm quá lâu như H4 để giảm rủi ro Swap và Gap thị trường.
+
+2. **Chạy tài khoản Cá Nhân tối ưu Lợi nhuận/Rủi ro**:
+   - Sử dụng **`Equilibrium`** trên khung **H1/H4** cho các sản phẩm Trend mạnh như **XAUUSD / GBPJPY**.
+   - Kết hợp **`AreaBreaker`** trên khung **M30** để đón các pha bứt phá vùng kháng cự hỗ trợ cứng.
+
+3. **Cảnh báo khi chạy EA Grid / DCA (`MAGrid`, `Gervis`, `GeminiHedge`)**:
+   - Tuyệt đối **KHÔNG** chạy ở khung **M1 hoặc M5**.
+   - Khung tối thiểu an toàn là **M15 hoặc H1**, giúp lưới ATR có đủ độ rộng co giãn khi có tin tức mạnh phóng đi một chiều.
+
+---
+
 ## 🏗️ Kiến Trúc & Thư Viện Dùng Chung
 
 ```mermaid
