@@ -1,0 +1,826 @@
+# 📊 Thống Kê Chiến Lược Theo Từng EA
+
+> [!NOTE]
+> Phân tích chi tiết source code của **22 EA** trong bộ sưu tập MT4/MT5 Trading EA Collections (Nkanven).
+> Bao gồm cả EA giao dịch tự động, công cụ hỗ trợ, và EA cảnh báo tín hiệu.
+
+---
+
+## 📋 Tổng Quan Nhanh
+
+| #   | EA                       | Nền tảng | Loại chiến lược            | Chỉ báo chính           | Tự động giao dịch  |
+| --- | ------------------------ | -------- | -------------------------- | ----------------------- | ------------------ |
+| 1   | AreaBreaker              | MQL5     | Breakout S/R               | ZigZag, ATR             | ✅                 |
+| 2   | AsianBreak               | MQL5     | Breakout phiên Á           | Price Action            | ✅                 |
+| 3   | CandleCount              | MQL5     | Momentum / Trend           | SMA                     | ✅                 |
+| 4   | Dam Launch               | MQL5     | Breakout vùng tích lũy     | ATR                     | ✅                 |
+| 5   | Equilibrium              | MQL5     | Trend / Mean Reversion     | Ichimoku, ATR           | ✅                 |
+| 6   | GDeaLite                 | MQL5     | MA Crossover               | Fast SMA, Slow SMA, ATR | ✅                 |
+| 7   | GeminiHedge              | MQL5     | Grid / DCA Hedging         | Price Action            | ✅                 |
+| 8   | Gervis                   | MQL5     | DCA / Mean Reversion       | Fast SMA, Slow SMA, ATR | ✅                 |
+| 9   | HighTension              | MQL5     | Trend Following            | MA-Slope (custom)       | ✅                 |
+| 10  | MAGrid                   | MQL5     | Grid + MA Breakout         | SMA 200, ATR            | ✅                 |
+| 11  | MidNightAngel            | MQL5     | Breakout nửa đêm           | Price Action            | ✅                 |
+| 12  | NYMidnightBreak          | MQL5     | Breakout nửa đêm NY        | Price Action            | ✅                 |
+| 13  | TheChallenger            | MQL5     | Multi-Strategy (Prop Firm) | ATR                     | ✅                 |
+| 14  | TrendlinesEA             | MQL5     | Breakout Trendline         | Trendline thủ công      | ⚡ Bán tự động     |
+| 15  | MuzzlingAlligatorWatcher | MQL4/5   | Trend / Breakout           | Alligator, SMA 200      | ❌ Cảnh báo        |
+| 16  | LotCalTrader             | MQL4     | Công cụ hỗ trợ             | —                       | ❌ Tiện ích        |
+| 17  | Lotcal                   | MQL5     | Công cụ hỗ trợ             | —                       | ❌ Tiện ích        |
+| 18  | StarRiskCalculatorTrader | MQL5     | Công cụ hỗ trợ             | —                       | ❌ Tiện ích        |
+| 19  | Telegram2MT4             | MQL4     | Trade Copier               | —                       | ✅ (theo tín hiệu) |
+| 20  | NewCandleAlert           | MQL4/5   | Cảnh báo nến mới           | —                       | ❌ Tiện ích        |
+| 21  | EA_Template_1.0          | MQL5     | Template OOP               | —                       | ❌ Mẫu             |
+| 22  | Sessions                 | MQL5     | Multi-Session Breakout     | Price Action            | ✅                 |
+
+---
+
+## 🏷️ Phân Loại Theo Nhóm Chiến Lược
+
+```mermaid
+mindmap
+  root((EA Collections))
+    Breakout
+      AreaBreaker
+      AsianBreak
+      Dam Launch
+      MidNightAngel
+      NYMidnightBreak
+      Sessions
+    Trend Following
+      GDeaLite
+      Gervis
+      HighTension
+      Equilibrium
+    Grid / DCA
+      MAGrid
+      GeminiHedge
+    Multi-Strategy
+      TheChallenger
+      CandleCount
+    Bán tự động
+      TrendlinesEA
+      MuzzlingAlligatorWatcher
+    Công cụ hỗ trợ
+      LotCalTrader
+      Lotcal
+      StarRiskCalculatorTrader
+      Telegram2MT4
+      NewCandleAlert
+      EA_Template_1.0
+```
+
+---
+
+## 🔍 Phân Tích Chi Tiết Từng EA
+
+---
+
+### 1. AreaBreaker (MQL5)
+
+> [!IMPORTANT]
+> Chiến lược Breakout dựa trên vùng Hỗ trợ / Kháng cự được xác định bởi ZigZag.
+
+**📁 File:** [`AreaBreaker.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/AreaBreaker.mq5)
+
+| Thuộc tính           | Chi tiết                                   |
+| -------------------- | ------------------------------------------ |
+| **Loại chiến lược**  | Breakout vùng S/R                          |
+| **Chỉ báo sử dụng**  | ZigZag (qua `iCustom`), ATR                |
+| **Bộ lọc thời gian** | Có — `TradingHourStart` / `TradingHourEnd` |
+
+**Logic vào lệnh:**
+
+- Sử dụng chỉ báo ZigZag (với `LookBack` và `Sensitivity` cấu hình được) để quét các đỉnh/đáy lịch sử
+- Nhóm các đỉnh/đáy thành các vùng Hỗ trợ (Support) và Kháng cự (Resistance) — gọi là `SRLevels`
+- Vẽ đường ngang tại các vùng này trên biểu đồ
+- **Mua:** Giá phá vỡ lên trên vùng kháng cự
+- **Bán:** Giá phá vỡ xuống dưới vùng hỗ trợ
+
+**Logic thoát lệnh:**
+
+- Stop Loss: Cố định hoặc dựa trên ATR
+- Take Profit: Cố định hoặc dựa trên ATR
+- Trailing Stop, Breakeven trigger
+- "Profit Runner" — trailing lợi nhuận đang mở
+
+**Quản lý rủi ro:**
+
+- Lot size tự động tính theo % Equity / Balance / Free Margin
+- Giới hạn: Max Spread, Min/Max Lot, Slippage
+- Hệ thống Martingale phục hồi (tùy chọn bật/tắt qua `ActiveMartingale`)
+
+**Thư viện liên quan:**
+[`A_EntriesManagement.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/A_EntriesManagement.mqh) · [`A_HistoryChecker.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/A_HistoryChecker.mqh) · [`A_LotSizeCal.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/A_LotSizeCal.mqh) · [`A_Parameters.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/A_Parameters.mqh) · [`A_TradingHour.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/A_TradingHour.mqh)
+
+---
+
+### 2. AsianBreak (MQL5)
+
+> [!IMPORTANT]
+> Chiến lược Breakout phiên giao dịch châu Á — giao dịch khi London/NY phá vỡ biên độ phiên Á.
+
+**📁 File:** [`AsianBreak.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/AsianBreak.mq5)
+
+| Thuộc tính           | Chi tiết                                     |
+| -------------------- | -------------------------------------------- |
+| **Loại chiến lược**  | Breakout theo phiên (Asian Session Breakout) |
+| **Chỉ báo sử dụng**  | Không — pure Price Action                    |
+| **Bộ lọc thời gian** | Có — giờ phiên Á là cốt lõi                  |
+
+**Logic vào lệnh:**
+
+- Tính toán mức Cao/Thấp (High/Low) của phiên giao dịch châu Á (mặc định 0:00–7:00 giờ server)
+- Sau khi phiên Á đóng, đặt 2 lệnh chờ:
+  - **Buy Stop** phía trên High phiên Á + buffer pips
+  - **Sell Stop** phía dưới Low phiên Á - buffer pips
+- Khi một lệnh kích hoạt → lệnh còn lại bị xóa (logic OCO — One-Cancels-Other)
+
+**Logic thoát lệnh:**
+
+- Stop Loss: Đặt tại cạnh đối diện của biên độ phiên Á
+- Take Profit: Cố định hoặc theo tỷ lệ R:R
+- Hết hạn: Xóa lệnh chờ nếu không kích hoạt sau thời gian cấu hình
+- Tùy chọn đóng tất cả cuối ngày
+
+**Quản lý rủi ro:**
+
+- Lot size theo % rủi ro / khoảng cách SL (= biên độ phiên Á)
+- Max spread filter
+- Chỉ 1 lệnh/ngày
+
+---
+
+### 3. CandleCount (MQL5)
+
+> [!TIP]
+> EA dựa trên momentum nến liên tiếp, có tích hợp DCA Hedging trên 2 sản phẩm.
+
+**📁 File:** [`CandleCount.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/CandleCount.mq5)
+
+| Thuộc tính           | Chi tiết                               |
+| -------------------- | -------------------------------------- |
+| **Loại chiến lược**  | Momentum / Trend Continuation          |
+| **Chỉ báo sử dụng**  | Simple Moving Average (SMA)            |
+| **Bộ lọc thời gian** | Có — Day / Night / Day+Night / All Day |
+
+**Logic vào lệnh:**
+
+- Đếm số nến cùng hướng liên tiếp (`InpSameCandleCount`, mặc định = 2)
+- Vào lệnh khi chuỗi nến cùng hướng đóng trên/dưới SMA để xác nhận xu hướng
+- **Mua:** N nến tăng liên tiếp + đóng trên SMA
+- **Bán:** N nến giảm liên tiếp + đóng dưới SMA
+
+**Logic thoát lệnh:**
+
+- TP/SL cố định theo điểm (points)
+- Tính năng đóng khẩn cấp cho các chu kỳ thua lỗ
+
+**Quản lý rủi ro:**
+
+- Lot size Auto hoặc Fixed
+- Max risk per trade cấu hình được
+
+**Tính năng đặc biệt:**
+
+- **DCA Hedging trên 2 sản phẩm** — giao dịch đồng thời 2 cặp tương quan/nghịch tương quan
+- Bộ lọc thời gian đa phiên (Day / Night / cả hai / 24h)
+
+**Thư viện liên quan:** [`CandleCount/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/CandleCount)
+
+---
+
+### 4. Dam Launch (MQL5)
+
+> [!IMPORTANT]
+> Chiến lược Breakout vùng tích lũy — phát hiện vùng giá nén chặt ("dam") rồi giao dịch khi giá phá vỡ.
+
+**📁 File:** [`Dam Launch.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/Dam%20Launch.mq5)
+
+| Thuộc tính           | Chi tiết                                            |
+| -------------------- | --------------------------------------------------- |
+| **Loại chiến lược**  | Breakout vùng tích lũy (Accumulation Zone Breakout) |
+| **Chỉ báo sử dụng**  | ATR (đo biến động)                                  |
+| **Bộ lọc thời gian** | Có — giờ giao dịch + bộ lọc ngày trong tuần         |
+
+**Logic vào lệnh:**
+
+- Phát hiện vùng "đập" (dam) — khu vực giá nén chặt với biến động thấp
+- Vùng dam = chuỗi nến liên tiếp có thân nhỏ nằm trong biên độ hẹp
+- **Mua:** Giá phá vỡ lên trên vùng dam bằng nến tăng mạnh (thân > mức tối thiểu)
+- **Bán:** Giá phá vỡ xuống dưới vùng dam bằng nến giảm mạnh
+
+**Logic thoát lệnh:**
+
+- SL: Cạnh đối diện vùng dam
+- TP: Theo tỷ lệ R:R
+- Trailing Stop
+- Đóng khi tín hiệu ngược
+
+**Quản lý rủi ro:**
+
+- Lot size theo % rủi ro
+- Giới hạn số vị thế tối đa
+- Bộ lọc spread
+- Kiểm tra lịch sử tránh giao dịch lặp cùng vùng
+
+**Thư viện liên quan:**
+[`DL_EntriesManagement.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/DL_EntriesManagement.mqh) · [`DL_LotSizeCal.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/DL_LotSizeCal.mqh) · [`DL_TradingBoundaries.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/DL_TradingBoundaries.mqh) · [`DL_CheckHistory.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/DL_CheckHistory.mqh)
+
+---
+
+### 5. Equilibrium (MQL5)
+
+> [!IMPORTANT]
+> Chiến lược dựa trên Ichimoku Kinko Hyo — giao dịch khi giá mất cân bằng so với "đám mây" Kumo.
+
+**📁 File:** [`Equilibrium.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/Equilibrium.mq5)
+
+| Thuộc tính           | Chi tiết                                                     |
+| -------------------- | ------------------------------------------------------------ |
+| **Loại chiến lược**  | Trend Following / Mean Reversion                             |
+| **Chỉ báo sử dụng**  | Ichimoku Kinko Hyo (Tenkan, Kijun, Senkou A/B, Chinkou), ATR |
+| **Bộ lọc thời gian** | Có — giờ hoạt động qua `DL_CheckOperationHours.mqh`          |
+
+**Logic vào lệnh:**
+
+- Dùng các thành phần Ichimoku để xác định trạng thái cân bằng của xu hướng
+- **Mua:** Giá phá vỡ lên trên đám mây Kumo HOẶC Tenkan-sen cắt lên trên Kijun-sen
+- **Bán:** Giá phá vỡ xuống dưới Kumo HOẶC Tenkan cắt xuống dưới Kijun
+
+**Logic thoát lệnh:**
+
+- SL/TP động dựa trên ATR — tự điều chỉnh theo biến động thị trường
+- Profit Runner động cho trailing lợi nhuận
+
+**Quản lý rủi ro:**
+
+- Lot size theo % Balance / Equity (dùng chung `DL_LotSizeCal.mqh`)
+- Bộ lọc giờ giao dịch
+
+**Thư viện liên quan:**
+[`E_EntriesManagement.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/E_EntriesManagement.mqh) · [`E_Parameters.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/E_Parameters.mqh) · [`E_CheckHistory.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/E_CheckHistory.mqh) · [`E_ClosePositions.mqh`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/E_ClosePositions.mqh)
+
+---
+
+### 6. GDeaLite (MQL5)
+
+> [!TIP]
+> EA gọn nhẹ theo chiến lược giao cắt MA kinh điển, tích hợp ATR cho quản lý rủi ro.
+
+**📁 File:** [`GDeaLite.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/GDeaLite.mq5)
+
+| Thuộc tính           | Chi tiết                   |
+| -------------------- | -------------------------- |
+| **Loại chiến lược**  | Moving Average Crossover   |
+| **Chỉ báo sử dụng**  | Fast SMA, Slow SMA, ATR    |
+| **Bộ lọc thời gian** | Có — Start Hour / End Hour |
+
+**Logic vào lệnh:**
+
+- Giao cắt trung bình động kinh điển:
+- **Mua:** Fast SMA cắt lên trên Slow SMA
+- **Bán:** Fast SMA cắt xuống dưới Slow SMA
+
+**Logic thoát lệnh:**
+
+- SL: Hệ số ATR (`InpAtrStopLossFactor`) hoặc SL cố định
+- TP: Theo mode cấu hình (cố định / ATR)
+
+**Quản lý rủi ro:**
+
+- Lot size Auto/Fixed
+- Max Spread, Slippage giới hạn chặt chẽ
+
+**Thư viện liên quan:** [`GDea/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/GDea)
+
+---
+
+### 7. GeminiHedge (MQL5)
+
+> [!WARNING]
+> Chiến lược Grid + DCA Hedging trên 2 sản phẩm — rủi ro cao, cần quản lý vốn kỹ.
+
+**📁 File:** [`GeminiHedge.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/GeminiHedge.mq5)
+
+| Thuộc tính           | Chi tiết                                |
+| -------------------- | --------------------------------------- |
+| **Loại chiến lược**  | Grid / DCA Hedging song song 2 sản phẩm |
+| **Chỉ báo sử dụng**  | Price Action / Đếm nến liên tiếp        |
+| **Bộ lọc thời gian** | Có — bộ lọc phiên ngày/đêm riêng biệt   |
+
+**Logic vào lệnh:**
+
+- Giao dịch đồng thời 2 sản phẩm tương quan/nghịch tương quan (VD: EURUSD và USDCHF)
+- Đặt lệnh chờ Limit/Stop dựa trên đếm nến liên tiếp và khoảng callback (`InpBuyCallBack`)
+- Mở cả lệnh Mua và Bán để hedge lẫn nhau
+
+**Logic thoát lệnh:**
+
+- **Basket Profit:** Đóng toàn bộ giỏ lệnh khi lợi nhuận ròng đạt ngưỡng `InpWholePositionTP` (%)
+- Không dùng TP riêng lẻ cho từng lệnh
+
+**Quản lý rủi ro:**
+
+- Giới hạn số lần callback tối đa (`InpMaxCallBack`)
+- Theo dõi lãi/lỗ ròng toàn bộ giỏ lệnh
+
+**Tính năng đặc biệt:**
+
+- Module `DCAManager.mqh` xử lý grid đa chân trên 2 sản phẩm
+- Trung hòa rủi ro hướng (directional risk neutralization)
+
+**Thư viện liên quan:** [`GeminiHedge/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/GeminiHedge)
+
+---
+
+### 8. Gervis (MQL5)
+
+> [!TIP]
+> Chiến lược DCA + Mean Reversion kết hợp trung bình động, tự động DCA khi giá đi ngược.
+
+**📁 File:** [`Gervis.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/Gervis.mq5)
+
+| Thuộc tính           | Chi tiết                            |
+| -------------------- | ----------------------------------- |
+| **Loại chiến lược**  | DCA / Mean Reversion / Trend        |
+| **Chỉ báo sử dụng**  | Fast SMA (10), Slow SSMA (200), ATR |
+| **Bộ lọc thời gian** | Có — giờ giao dịch server           |
+
+**Logic vào lệnh:**
+
+- Sử dụng momentum giá (`gPriceChange`, `gLastHighestPrice`) và giao cắt MA
+- Khi giao dịch đi ngược → tự động DCA (Dollar Cost Averaging) qua `EntriesManagerDCA.mqh`
+
+**Logic thoát lệnh:**
+
+- SL: Cố định / Auto / ATR × Multiplier (mặc định 3)
+- TP: Cố định / Auto
+- Kiểm tra tổng vị thế và lệnh chờ để thoát động
+
+**Quản lý rủi ro:**
+
+- Auto lot (mặc định 0.5% rủi ro/lệnh)
+- Max Spread: 20 points, Slippage limit
+- Giới hạn vị thế tối đa qua logic DCA
+
+**Thư viện liên quan:** [`Gervis/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/Gervis)
+
+---
+
+### 9. HighTension (MQL5)
+
+> [!IMPORTANT]
+> Chiến lược Trend Following dựa trên độ dốc (slope) của MA — chỉ báo tùy chỉnh MA-Slope.
+
+**📁 File:** [`HighTension.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/HighTension.mq5)
+
+| Thuộc tính           | Chi tiết                                                                      |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Loại chiến lược**  | Trend Following                                                               |
+| **Chỉ báo sử dụng**  | Custom Indicator `Nkanven\MA-Slope` (giá trị MA + buffer màu cho hướng slope) |
+| **Bộ lọc thời gian** | Không                                                                         |
+
+**Logic vào lệnh:**
+
+- Đọc `currentColor` và `currentMA` từ chỉ báo MA-Slope trên mỗi nến mới
+- Vào lệnh theo hướng màu slope:
+  - **Mua:** Slope đổi sang màu tăng (bullish)
+  - **Bán:** Slope đổi sang màu giảm (bearish)
+
+**Logic thoát lệnh:**
+
+- SL: Cố định (mặc định 200 points) hoặc Auto dựa trên N nến gần nhất (mặc định 10 nến)
+- TP: Cố định (mặc định 60 points) hoặc Multiplier
+- `CloseTransactions()` — đóng khẩn cấp khi điều kiện không còn hợp lệ
+
+**Quản lý rủi ro:**
+
+- Auto lot (mặc định 0.5%)
+- Min/Max lot size, Max Spread (15), Slippage (1)
+- Tùy chọn tắt SL hoàn toàn
+
+**Thư viện liên quan:** [`HighTension/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/HighTension)
+
+---
+
+### 10. MAGrid (MQL5)
+
+> [!WARNING]
+> Chiến lược Grid + Trend theo MA 200 — tự động đặt lưới lệnh chờ với khoảng cách ATR.
+
+**📁 File:** [`MAGrid.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/MAGrid.mq5)
+
+| Thuộc tính           | Chi tiết                         |
+| -------------------- | -------------------------------- |
+| **Loại chiến lược**  | Moving Average Grid / Breakout   |
+| **Chỉ báo sử dụng**  | SMA 200, ATR (14)                |
+| **Bộ lọc thời gian** | Có — `InStartHour` / `InEndHour` |
+
+**Logic vào lệnh:**
+
+- **Giá trên SMA 200:** Mua + đặt lệnh chờ Buy Stop/Limit theo lưới ATR
+- **Giá dưới SMA 200:** Bán + đặt lệnh chờ Sell Stop/Limit theo lưới ATR
+- Khoảng cách lưới = ATR × hệ số cấu hình
+
+**Logic thoát lệnh:**
+
+- Đóng tất cả Buy + xóa lệnh chờ nếu giá đóng dưới SMA
+- Đóng tất cả Sell + xóa lệnh chờ nếu giá đóng trên SMA
+- TP/SL: Cố định / Auto / ATR-based
+
+**Quản lý rủi ro:**
+
+- Auto lot (mặc định 0.5%)
+- Max Spread (20), Slippage (5)
+- SL có thể dựa trên ATR
+
+**Thư viện liên quan:** [`MAGrid/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/MAGrid)
+
+---
+
+### 11. MidNightAngel (MQL5)
+
+> [!IMPORTANT]
+> EA Breakout nửa đêm — thiết kế đặc biệt cho Prop Firm Challenge (FTMO, The5ers...).
+
+**📁 File:** [`MidNightAngel.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/MidNightAngel.mq5)
+
+| Thuộc tính           | Chi tiết                                                    |
+| -------------------- | ----------------------------------------------------------- |
+| **Loại chiến lược**  | Breakout theo giá mở cửa nửa đêm                            |
+| **Chỉ báo sử dụng**  | Không — pure Price Action / Time-based                      |
+| **Bộ lọc thời gian** | Có — giờ bắt đầu giao dịch cấu hình (`InpTradingHourStart`) |
+
+**Logic vào lệnh:**
+
+- Xác định giá mở cửa tại thời điểm nửa đêm (midnight server time)
+- Giao dịch breakout dựa trên mức giá này
+
+**Logic thoát lệnh:**
+
+- TP/SL cố định
+
+**Quản lý rủi ro:**
+
+- Rủi ro cao (mặc định 4.5%/lệnh)
+- Mảng hệ số rủi ro theo cấu hình: `gStandardRisk`, `gTwoSL`
+- Hệ số lot theo SL (Standard, 1 SL, 2 SL)
+- Lưu dữ liệu Balance vào file local
+
+**Tính năng đặc biệt:**
+
+- **Input dành riêng cho Prop Firm:** `InpChallengePhase`
+- Hệ thống phân bổ rủi ro theo giai đoạn challenge
+- Source code lớn (~26K dòng bao gồm include files)
+
+**Thư viện liên quan:** [`MidNightAngel/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/MidNightAngel)
+
+---
+
+### 12. NYMidnightBreak (MQL5)
+
+> [!TIP]
+> Phiên bản breakout nửa đêm New York — cùng kiến trúc với MidNightAngel nhưng nhắm phiên NY.
+
+**📁 File:** [`NYMidnightBreak.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/NYMidnightBreak.mq5)
+
+| Thuộc tính           | Chi tiết                            |
+| -------------------- | ----------------------------------- |
+| **Loại chiến lược**  | Breakout nửa đêm New York (EST/EDT) |
+| **Chỉ báo sử dụng**  | Không — Price Action / Time-based   |
+| **Bộ lọc thời gian** | Có — tính toán midnight NY          |
+
+**Logic vào lệnh:**
+
+- Tương tự MidNightAngel nhưng nhắm vào giờ mở cửa nửa đêm New York
+- Xác lập baseline price cho giao dịch breakout
+
+**Logic thoát lệnh:**
+
+- TP/SL cố định
+
+**Quản lý rủi ro:**
+
+- Cùng cấu trúc rủi ro với MidNightAngel (4.5%, scaling SL)
+- Enum vị thế: Standard, 1-SL, 2-SL
+- Theo dõi balance qua file
+
+**Thư viện liên quan:** [`NYMidnightBreak/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/NYMidnightBreak)
+
+---
+
+### 13. TheChallenger (MQL5)
+
+> [!IMPORTANT]
+> EA đa chiến lược với Global Drawdown Watcher — thiết kế tối ưu cho thử thách Prop Firm.
+
+**📁 File:** [`TheChallenger.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/TheChallenger.mq5)
+
+| Thuộc tính           | Chi tiết                                    |
+| -------------------- | ------------------------------------------- |
+| **Loại chiến lược**  | Multi-Strategy / Volatility-based (ATR)     |
+| **Chỉ báo sử dụng**  | ATR (`CiATR`, period + multiplier cấu hình) |
+| **Bộ lọc thời gian** | Có — Day / Night / Both / 24×5              |
+
+**Logic vào lệnh:**
+
+- Sử dụng ATR, `InpMinCandleLenght`, và `InpCandleWickPercent` để lọc nến
+- Phát hiện nến momentum hoặc nến kiệt sức (exhaustion candles)
+- Logic chi tiết nằm trong `EntriesManager.mqh`
+
+**Logic thoát lệnh:**
+
+- SL/TP: Cố định hoặc tự động
+- Tính SL theo points hoặc theo giá
+- Theo dõi drawdown khẩn cấp
+
+**Quản lý rủi ro:**
+
+- Lot cố định hoặc Auto (% Balance / Equity / Free Margin)
+- Kiểm tra Max Spread, Slippage trước khi vào lệnh
+- **Global Drawdown Watcher** (`InpActivateRiskWatcher`): Tự đóng TẤT CẢ vị thế nếu Equity giảm dưới `InpMaxDrawdown` % so với Balance
+
+**Tính năng đặc biệt:**
+
+- Kiểm tra an toàn tham số trước khi giao dịch
+- Hỗ trợ nhiều chế độ thời gian giao dịch
+- Cơ chế bảo vệ drawdown toàn cục — lý tưởng cho FTMO, The5ers
+
+**Thư viện liên quan:** [`TheChallenger/`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Include/Nkanven/TheChallenger)
+
+---
+
+### 14. TrendlinesEA (MQL5)
+
+> [!IMPORTANT]
+> EA bán tự động — người dùng vẽ trendline, EA tự giao dịch khi giá phá vỡ. Source code lớn nhất (~47K dòng).
+
+**📁 File:** [`TrendlinesEA.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/TrendlinesEA.mq5)
+
+| Thuộc tính           | Chi tiết                                        |
+| -------------------- | ----------------------------------------------- |
+| **Loại chiến lược**  | Trendline Breakout — Bán tự động                |
+| **Chỉ báo sử dụng**  | Trendline do người dùng vẽ tay, RSI/MA tùy chọn |
+| **Bộ lọc thời gian** | Tùy chọn                                        |
+
+**Logic vào lệnh:**
+
+- EA theo dõi các đường xu hướng (trendline) được vẽ tay trên biểu đồ
+- Trendline phải tuân theo quy ước đặt tên:
+  - Tên bắt đầu bằng **"BUY"**: Kích hoạt mua khi giá cắt lên trên
+  - Tên bắt đầu bằng **"SELL"**: Kích hoạt bán khi giá cắt xuống dưới
+  - Tên bắt đầu bằng **"CLOSE"**: Đóng vị thế khi giá cắt qua
+- Nhiều trendline có thể hoạt động đồng thời
+- Hỗ trợ cả chế độ Breakout và Bounce
+
+**Logic thoát lệnh:**
+
+- Trendline đặt tên "CLOSE" kích hoạt đóng vị thế
+- SL/TP cố định
+- Trailing Stop
+- Đóng thủ công qua panel
+
+**Quản lý rủi ro:**
+
+- Lot size theo % rủi ro
+- Giới hạn vị thế tối đa / trendline
+- Bộ lọc Spread
+
+---
+
+### 15. MuzzlingAlligatorWatcher (MQL4 & MQL5)
+
+> [!NOTE]
+> EA cảnh báo tín hiệu (không tự giao dịch) — theo dõi Alligator "ngủ" rồi "thức dậy", gửi thông báo Telegram.
+
+**📁 Files:**
+[`MuzzlingAlligatorWatcher.mq4`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL4/Experts/Nkanven/MuzzlingAlligatorWatcher.mq4) · [`MuzzlingAlligatorWatcher.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/MuzzlingAlligatorWatcher.mq5)
+
+| Thuộc tính           | Chi tiết                                        |
+| -------------------- | ----------------------------------------------- |
+| **Loại chiến lược**  | Trend Following / Counter-Trend Signal Detector |
+| **Chỉ báo sử dụng**  | Bill Williams Alligator (SMMA 13/8/5), SMA 200  |
+| **Bộ lọc thời gian** | Chỉ đánh giá khi nến mới mở                     |
+
+**4 loại tín hiệu:**
+
+| Tín hiệu                | Điều kiện                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| **Long Continuation**   | Giá > SMA 200, đóng trên 3 đường Alligator, nến trước dip vào vùng Alligator   |
+| **Short Counter Trend** | Giá > SMA 200, Alligator cắt giảm, giá đóng dưới Alligator                     |
+| **Short Continuation**  | Giá < SMA 200, đóng dưới 3 đường Alligator, nến trước spike vào vùng Alligator |
+| **Long Counter Trend**  | Giá < SMA 200, Alligator cắt tăng, giá đóng trên Alligator                     |
+
+**Tính năng đặc biệt:**
+
+- Gửi cảnh báo trực tiếp tới **Telegram** qua Bot API (`WebRequest`)
+- Vẽ mũi tên tín hiệu trên biểu đồ
+- Đếm nến "muzzled" (Alligator đan xen) để lọc breakout mạnh
+
+---
+
+### 16. LotCalTrader (MQL4)
+
+**📁 File:** [`LotCalTrader.mq4`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL4/Experts/Nkanven/LotCalTrader.mq4)
+
+| Thuộc tính  | Chi tiết                                           |
+| ----------- | -------------------------------------------------- |
+| **Loại**    | Công cụ hỗ trợ — Tính lot size + One-Click Trading |
+| **Chỉ báo** | Không                                              |
+
+**Chức năng:**
+
+- Giao dịch thủ công qua phím tắt (`B` = Buy, `S` = Sell)
+- Đọc mức SL từ đường ngang "sl" trên biểu đồ
+- Tự động tính lot size theo % rủi ro (Balance / Equity / Free Margin)
+- TP tính theo tỷ lệ R:R (`InpTPMultiple`)
+- Hiển thị thông tin rủi ro trực tiếp trên biểu đồ
+
+---
+
+### 17. Lotcal (MQL5)
+
+**📁 File:** [`Lotcal.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/Lotcal.mq5)
+
+| Thuộc tính  | Chi tiết                                                         |
+| ----------- | ---------------------------------------------------------------- |
+| **Loại**    | Công cụ hỗ trợ — Tính lot size (phiên bản MQL5 của LotCalTrader) |
+| **Chỉ báo** | Không                                                            |
+
+**Chức năng:**
+
+- Phản ứng với sự kiện kéo đối tượng trên biểu đồ (`CHARTEVENT_OBJECT_DRAG`)
+- Tính lot size cho mức SL xác định dựa trên % rủi ro cho phép
+- Vẽ label trên biểu đồ hiển thị lot size và số tiền rủi ro
+
+---
+
+### 18. StarRiskCalculatorTrader (MQL5)
+
+**📁 File:** [`StarRiskCalculatorTrader.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/StarRiskCalculatorTrader.mq5)
+
+| Thuộc tính  | Chi tiết                                       |
+| ----------- | ---------------------------------------------- |
+| **Loại**    | Công cụ hỗ trợ — Phiên bản nâng cấp của LotCal |
+| **Chỉ báo** | Không                                          |
+
+**Chức năng:**
+
+- Hỗ trợ TẤT CẢ loại lệnh: Market + Pending (Buy Stop, Sell Stop, Buy Limit, Sell Limit)
+- Lot size theo $ cố định (`InpFixRiskAmount`) hoặc % tài khoản (`InpMaxLossPercent`)
+- GUI trên biểu đồ hiển thị lot size, max risk, monetary risk
+- Xử lý đặc biệt cho XAU (Gold) tick value
+
+---
+
+### 19. Telegram2MT4 (MQL4)
+
+**📁 File:** [`Telegram2MT4.mq4`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL4/Experts/Nkanven/Telegram2MT4.mq4)
+
+| Thuộc tính  | Chi tiết                              |
+| ----------- | ------------------------------------- |
+| **Loại**    | Trade Copier — Cầu nối Telegram → MT4 |
+| **Chỉ báo** | Không                                 |
+
+**Chức năng:**
+
+- Liên tục đọc file `order.bin` (được tạo bởi script Telegram bên ngoài)
+- Nếu file chứa "BUY"/"SELL" + "NOW" → gửi lệnh market ngay
+- TP/SL lấy từ tín hiệu trong file
+- Lot size tính theo % rủi ro / khoảng SL, fallback về lot cố định
+- Tự xóa file sau khi đọc để tránh lệnh trùng
+- Hỗ trợ prefix/suffix symbol (VD: "EURUSD" → "EURUSD.pro")
+
+---
+
+### 20. NewCandleAlert (MQL4 & MQL5)
+
+**📁 Files:**
+[`NewCandleAlert.mq4`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL4/Experts/Nkanven/NewCandleAlert.mq4) · [`NewCandleAlert.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/NewCandleAlert.mq5)
+
+| Thuộc tính | Chi tiết                    |
+| ---------- | --------------------------- |
+| **Loại**   | Tiện ích — Cảnh báo nến mới |
+
+**Chức năng:** Bật popup `Alert("New candle")` mỗi khi nến mới hình thành trên khung thời gian hiện tại.
+
+---
+
+### 21. Sessions (MQL5)
+
+**📁 File:** [`Sessions.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/Sessions.mq5)
+
+| Thuộc tính           | Chi tiết                                      |
+| -------------------- | --------------------------------------------- |
+| **Loại chiến lược**  | Multi-Session Range Breakout / Hiển thị phiên |
+| **Chỉ báo sử dụng**  | Không — pure Price Action / Time-based        |
+| **Bộ lọc thời gian** | Là cốt lõi — Á, London, NY                    |
+
+**Chức năng:**
+
+- Xác định và hiển thị nhiều phiên giao dịch (Á, London, NY) với thời gian cấu hình
+- Tính High/Low cho mỗi phiên
+- Giao dịch breakout của một phiên trong phiên tiếp theo
+
+---
+
+### 22. EA_Template_1.0 (MQL5)
+
+**📁 File:** [`EA_Template_1.0.mq5`](file:///Users/vuongdinhtoan/Documents/MT4-MT5-Trading-EA-Collections/MQL5/Experts/Nkanven/EA_Template_1.0.mq5)
+
+| Thuộc tính | Chi tiết                               |
+| ---------- | -------------------------------------- |
+| **Loại**   | Template OOP (Orchard Forex Framework) |
+
+**Chức năng:** Mẫu EA hướng đối tượng. Sử dụng con trỏ tới các đối tượng Signal, Indicator, và TPSL Manager. Là skeleton để xây dựng EA mới.
+
+---
+
+## 📊 Ma Trận So Sánh Chiến Lược
+
+### Theo phương pháp vào lệnh
+
+| Phương pháp                  | EA                             |
+| ---------------------------- | ------------------------------ |
+| **Breakout vùng S/R**        | AreaBreaker                    |
+| **Breakout phiên giao dịch** | AsianBreak, Sessions           |
+| **Breakout nửa đêm**         | MidNightAngel, NYMidnightBreak |
+| **Breakout vùng tích lũy**   | Dam Launch                     |
+| **Breakout trendline**       | TrendlinesEA                   |
+| **MA Crossover**             | GDeaLite                       |
+| **MA Slope**                 | HighTension                    |
+| **Ichimoku**                 | Equilibrium                    |
+| **Nến liên tiếp + MA**       | CandleCount                    |
+| **Alligator + SMA 200**      | MuzzlingAlligatorWatcher       |
+| **ATR / Volatility**         | TheChallenger                  |
+| **Grid / DCA**               | MAGrid, GeminiHedge, Gervis    |
+
+### Theo quản lý rủi ro
+
+| Tính năng                       | EA áp dụng                                    |
+| ------------------------------- | --------------------------------------------- |
+| **Lot size theo % rủi ro**      | Hầu hết tất cả EA giao dịch                   |
+| **Martingale**                  | AreaBreaker (tùy chọn)                        |
+| **DCA (Dollar Cost Averaging)** | Gervis, GeminiHedge, CandleCount              |
+| **Grid lệnh chờ**               | MAGrid, GeminiHedge                           |
+| **Basket Profit (đóng giỏ)**    | GeminiHedge, MAGrid                           |
+| **Global Drawdown Watcher**     | TheChallenger                                 |
+| **Prop Firm Risk Scaling**      | MidNightAngel, NYMidnightBreak, TheChallenger |
+
+### Theo bộ lọc thời gian
+
+| Bộ lọc                     | EA áp dụng                                                            |
+| -------------------------- | --------------------------------------------------------------------- |
+| **Phiên Á**                | AsianBreak, Sessions                                                  |
+| **Nửa đêm (Midnight)**     | MidNightAngel, NYMidnightBreak                                        |
+| **Giờ giao dịch cấu hình** | AreaBreaker, Dam Launch, Equilibrium, GDeaLite, MAGrid, TheChallenger |
+| **Day/Night/Both**         | CandleCount, TheChallenger, GeminiHedge                               |
+| **Ngày trong tuần**        | Dam Launch                                                            |
+| **Không có bộ lọc**        | HighTension, MuzzlingAlligatorWatcher                                 |
+
+---
+
+## 🏗️ Kiến Trúc & Thư Viện Dùng Chung
+
+```mermaid
+graph TD
+    subgraph "Framework chung"
+        EB["ExpertBase.mqh"]
+        FW["Framework.mqh"]
+        LG["logger.mqh"]
+    end
+
+    subgraph "Thư viện chia sẻ DL_*"
+        DL_E["DL_EntriesManagement"]
+        DL_L["DL_LotSizeCal"]
+        DL_H["DL_CheckHistory"]
+        DL_O["DL_CheckOperationHours"]
+        DL_T["DL_TradingBoundaries"]
+    end
+
+    subgraph "EA sử dụng DL_*"
+        DAM["Dam Launch"]
+        EQ["Equilibrium"]
+    end
+
+    DAM --> DL_E
+    DAM --> DL_L
+    DAM --> DL_T
+    EQ --> DL_E
+    EQ --> DL_L
+    EQ --> DL_O
+
+    subgraph "EA độc lập"
+        AB["AreaBreaker (A_*)"]
+        TC["TheChallenger"]
+        GV["Gervis"]
+        HT["HighTension"]
+        MG["MAGrid"]
+        GH["GeminiHedge"]
+        MA["MidNightAngel"]
+    end
+
+    TC --> EB
+    GV --> EB
+```
